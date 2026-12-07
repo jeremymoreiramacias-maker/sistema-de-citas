@@ -1,0 +1,132 @@
+openapi: 3.0.3
+info:
+  title: API Sistema de Agendamiento de Citas Médicas
+  version: 1.0.0
+  description: API REST para registrar pacientes, consultar médicos y gestionar citas médicas.
+servers:
+  - url: http://localhost:3000/api
+paths:
+  /patients:
+    post:
+      summary: Registrar paciente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientInput'
+            example:
+              fullName: Juan Pérez
+              identification: 1312345678
+              phone: "0991234567"
+              email: juan@example.com
+      responses:
+        '201': { description: Paciente registrado }
+        '400': { description: Datos inválidos }
+  /doctors:
+    get:
+      summary: Listar médicos activos
+      responses:
+        '200':
+          description: Lista de médicos
+  /doctors/{doctorId}/available-times:
+    get:
+      summary: Consultar horarios disponibles de un médico
+      parameters:
+        - in: path
+          name: doctorId
+          required: true
+          schema: { type: integer }
+        - in: query
+          name: date
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        '200': { description: Horarios disponibles }
+        '400': { description: Parámetros inválidos }
+  /appointments:
+    post:
+      summary: Agendar cita médica
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentInput'
+            example:
+              patientId: 1
+              doctorId: 1
+              appointmentDate: "2030-05-20T09:00:00"
+              reason: Consulta general
+      responses:
+        '201': { description: Cita creada }
+        '400': { description: Datos inválidos o fecha pasada }
+        '404': { description: Paciente o médico no existe }
+        '409': { description: Horario ocupado }
+    get:
+      summary: Listar citas
+      responses:
+        '200': { description: Lista de citas }
+  /appointments/{id}:
+    get:
+      summary: Consultar cita por identificador
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': { description: Cita encontrada }
+        '404': { description: Cita no encontrada }
+    put:
+      summary: Modificar cita
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentUpdate'
+      responses:
+        '200': { description: Cita actualizada }
+        '400': { description: Datos inválidos }
+        '404': { description: Cita, paciente o médico no existe }
+        '409': { description: Horario ocupado }
+  /appointments/{id}/cancel:
+    patch:
+      summary: Cancelar cita
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': { description: Cita cancelada }
+        '404': { description: Cita no encontrada }
+        '409': { description: Cita ya cancelada }
+components:
+  parameters:
+    Id:
+      in: path
+      name: id
+      required: true
+      schema: { type: integer, minimum: 1 }
+  schemas:
+    PatientInput:
+      type: object
+      required: [fullName, identification, phone, email]
+      properties:
+        fullName: { type: string, minLength: 3 }
+        identification: { type: string }
+        phone: { type: string }
+        email: { type: string, format: email }
+    AppointmentInput:
+      type: object
+      required: [patientId, doctorId, appointmentDate, reason]
+      properties:
+        patientId: { type: integer, minimum: 1 }
+        doctorId: { type: integer, minimum: 1 }
+        appointmentDate: { type: string, example: "2030-05-20T09:00:00" }
+        reason: { type: string, minLength: 5, maxLength: 500 }
+    AppointmentUpdate:
+      type: object
+      properties:
+        patientId: { type: integer, minimum: 1 }
+        doctorId: { type: integer, minimum: 1 }
+        appointmentDate: { type: string }
+        reason: { type: string, minLength: 5, maxLength: 500 }
